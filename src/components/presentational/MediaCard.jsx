@@ -129,7 +129,9 @@ function MediaCard({
         className="group block cursor-pointer overflow-hidden"
         onClick={() => {
           addToRecents(media);
-          navigate(`/media/${mediaId}`);
+          navigate(
+            `/media/${mediaId}?type=${isTVShow ? "tv" : isAnime ? "anime" : "movie"}`,
+          );
         }}
       >
         <div

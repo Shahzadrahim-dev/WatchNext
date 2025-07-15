@@ -4,7 +4,7 @@ function Credits({ credits, type, singular, plural }) {
       <p className="font-bold text-[#DB1819]">
         {credits?.[type]?.length > 1 ? plural : singular}
       </p>
-      <p>
+      <p className="w-[60ch]">
         {credits?.[type]?.length
           ? credits[type].join(", ")
           : "n/a"}
