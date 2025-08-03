@@ -1,6 +1,73 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useCallback, useReducer } from "react";
 import { useSearch } from "../contexts/useSearchContext";
 import { useGenres } from "../contexts/useGenresContext";
+
+const initialState = {
+  isLoading: false,
+  searchMedia: [],
+  isError: false,
+  page: 1,
+  totalPages: null,
+  isAutoLoad: false,
+};
+
+function searchMediaReducer(state, action) {
+  switch (action.type) {
+    case "setIsLoading":
+      return {
+        ...state,
+        isLoading: action.payload,
+      };
+
+    case "setSearchMedia":
+      return {
+        ...state,
+        searchMedia: action.payload,
+      };
+
+    case "appendSearchMedia":
+      return {
+        ...state,
+        searchMedia: [
+          ...state.searchMedia,
+          ...action.payload,
+        ],
+      };
+
+    case "setIsError":
+      return {
+        ...state,
+        isError: action.payload,
+      };
+
+    case "setPage":
+      return {
+        ...state,
+        page: action.payload,
+      };
+
+    case "incrementPage":
+      return {
+        ...state,
+        page: state.page + 1,
+      };
+
+    case "setTotalPages":
+      return {
+        ...state,
+        totalPages: action.payload,
+      };
+
+    case "setIsAutoLoad":
+      return {
+        ...state,
+        isAutoLoad: action.payload,
+      };
+
+    default:
+      throw new Error(`unknown action ${action.type}`);
+  }
+}
 
 async function fetchDetails(item, options, mediaType) {
   try {
@@ -16,12 +83,69 @@ async function fetchDetails(item, options, mediaType) {
 }
 
 export function useSearchMedia() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchMedia, setSearchMedia] = useState([]);
-  const [isError, setIsError] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(null);
-  const [isAutoLoad, setIsAutoLoad] = useState(false);
+  const [
+    {
+      isLoading,
+      searchMedia,
+      isError,
+      page,
+      totalPages,
+      isAutoLoad,
+    },
+    dispatch,
+  ] = useReducer(searchMediaReducer, initialState);
+
+  const setIsLoading = useCallback((isLoading) => {
+    dispatch({ type: "setIsLoading", payload: isLoading });
+  }, []);
+
+  const setSearchMedia = useCallback((searchMedia) => {
+    dispatch({
+      type: "setSearchMedia",
+      payload: searchMedia,
+    });
+  }, []);
+
+  const appendSearchMedia = useCallback((searchMedia) => {
+    dispatch({
+      type: "appendSearchMedia",
+      payload: searchMedia,
+    });
+  }, []);
+
+  const setIsError = useCallback((isError) => {
+    dispatch({
+      type: "setIsError",
+      payload: isError,
+    });
+  }, []);
+
+  const setPage = useCallback((page) => {
+    dispatch({
+      type: "setPage",
+      payload: page,
+    });
+  }, []);
+
+  const incrementPage = useCallback(() => {
+    dispatch({
+      type: "incrementPage",
+    });
+  }, []);
+
+  const setTotalPages = useCallback((totalPages) => {
+    dispatch({
+      type: "setTotalPages",
+      payload: totalPages,
+    });
+  }, []);
+
+  const setIsAutoLoad = useCallback((isAutoLoad) => {
+    dispatch({
+      type: "setIsAutoLoad",
+      payload: isAutoLoad,
+    });
+  }, []);
 
   const { isTopRatedOn } = useGenres();
 
@@ -121,10 +245,7 @@ export function useSearchMedia() {
             detailedResults.filter(Boolean);
 
           if (append) {
-            setSearchMedia((prev) => [
-              ...prev,
-              ...finalResults,
-            ]);
+            appendSearchMedia(finalResults);
           } else {
             setSearchMedia(finalResults);
           }
@@ -146,10 +267,17 @@ export function useSearchMedia() {
       }
     },
     [
+      setIsError,
+      setIsLoading,
       searchInput,
       setHasFetchStarted,
       isTopRatedOn,
+      setTotalPages,
       setHasSearched,
+      setPage,
+      setIsAutoLoad,
+      appendSearchMedia,
+      setSearchMedia,
     ],
   );
 
@@ -182,7 +310,7 @@ export function useSearchMedia() {
   }, [page, fetchSearchMedia]);
 
   function getSearchMediaNextPage() {
-    setPage((p) => p + 1);
+    incrementPage();
   }
 
   return {

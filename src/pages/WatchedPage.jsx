@@ -1,20 +1,24 @@
 import CardGridContainer from "../components/presentational/CardGridContainer";
-import MediaCard from "../components/presentational/MediaCard";
-import { useMediaStatusFromLS } from "../hooks/useMediaStatusFromLS";
+import MediaStatusCard from "../components/presentational/MediaStatusCard";
 import CardSkeleton from "../components/ui/CardSkeleton";
 import Error from "../components/presentational/Error";
 import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
+
+import { useMediaStatus } from "../hooks/useMediaStatus";
+import { useGetMediaStatus } from "../hooks/useGetMediaStatus";
 import { useGenres } from "../contexts/useGenresContext";
 
 function WatchedPage() {
   const {
     media,
-    setMedia,
     isLoading,
     isError,
     skeletonCount,
-  } = useMediaStatusFromLS("watched");
+    setFilterMedia,
+  } = useGetMediaStatus("watched");
+
   const { setIsTopRatedOn, isTopRatedOn } = useGenres();
+  const { setMediaStatus } = useMediaStatus(media);
 
   return (
     <>
@@ -32,10 +36,11 @@ function WatchedPage() {
           !isLoading &&
           media?.map((media) => {
             return (
-              <MediaCard
-                key={media.id}
+              <MediaStatusCard
+                setMediaStatus={setMediaStatus}
+                key={media.id || media.mal_id}
                 media={media}
-                setFilteredMedia={setMedia}
+                filter={setFilterMedia}
                 mediaStatusType="watched"
               />
             );

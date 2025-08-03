@@ -1,11 +1,13 @@
 import CardGridContainer from "../components/presentational/CardGridContainer";
 import MediaCard from "../components/presentational/MediaCard";
-import { useAnimes } from "../hooks/useAnimes";
 import Error from "../components/presentational/Error";
 import CardSkeleton from "../components/ui/CardSkeleton";
 import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
 import GenresFilterTag from "../components/presentational/GenresFilterTag";
+
 import { useGenres } from "../contexts/useGenresContext";
+import { useMediaStatus } from "../hooks/useMediaStatus";
+import { useAnimes } from "../hooks/useAnimes";
 
 function AnimesPage() {
   const {
@@ -25,6 +27,8 @@ function AnimesPage() {
     setJaikanGenre,
   } = useGenres();
 
+  const { setMediaStatus } = useMediaStatus(animes);
+  console.log(animes);
   return (
     <>
       <div className="flex justify-end">
@@ -52,7 +56,11 @@ function AnimesPage() {
         jaikan={true}
       >
         {animes?.map((anime) => (
-          <MediaCard media={anime} />
+          <MediaCard
+            key={anime.mal_id}
+            media={anime}
+            setMediaStatus={setMediaStatus}
+          />
         ))}
         {isLoading &&
           Array.from({ length: 25 }).map((_, i) => (

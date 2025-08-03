@@ -18,7 +18,7 @@ function CardGridContainer({
   margin = false,
 }) {
   const { isTopRatedOn, genre, jaikanGenre } = useGenres();
-  const sentinelRef = useRef();
+  const sentinelRef = useRef(null);
 
   useEffect(() => {
     if (
@@ -51,8 +51,8 @@ function CardGridContainer({
   return (
     <div
       className={cn(
-        isMediaStatus ||
-          margin ||
+        (isMediaStatus && !isTopRatedOn) ||
+          (margin && !isTopRatedOn) ||
           (!jaikan && !genre && !isTopRatedOn) ||
           (jaikan && !jaikanGenre && !isTopRatedOn)
           ? "mt-[1rem]"

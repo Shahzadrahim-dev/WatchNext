@@ -24,6 +24,7 @@ export function useTrending() {
   const [page, setPage] = useState(1);
   const [isAutoLoad, setIsAutoLoad] = useState(false);
   const { isTopRatedOn } = useGenres();
+  const [totalPages, setTotalPages] = useState(null);
 
   const fetchTrendings = useCallback(
     async function (signal) {
@@ -51,6 +52,8 @@ export function useTrending() {
           throw new Error("There was an error fetching");
 
         const data = await res.json();
+        console.log(data);
+        setTotalPages(data.total_pages);
 
         const filteredData =
           data?.results?.filter(
@@ -98,18 +101,14 @@ export function useTrending() {
   );
 
   useEffect(() => {
-    console.log("second effect");
     setTrendings([]);
     setPage(1);
   }, [isTopRatedOn]);
 
   useEffect(
     function () {
-      console.log("first effect");
       const controller = new AbortController();
-
       fetchTrendings(controller.signal);
-
       return () => {
         controller.abort();
       };
@@ -128,5 +127,7 @@ export function useTrending() {
     getNextTrendingsPage,
     isAutoLoad,
     setIsAutoLoad,
+    totalPages,
+    page,
   };
 }

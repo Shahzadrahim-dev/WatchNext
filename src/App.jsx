@@ -78,7 +78,7 @@ function App() {
                 </SearchReadyRoute>
               }
             />
-            <Route path="test" element={<CardSkeleton />} />
+
             <Route
               path="recent"
               element={<RecentsPage />}

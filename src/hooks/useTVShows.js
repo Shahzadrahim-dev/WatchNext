@@ -1,4 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+} from "react";
 import { useGenres } from "../contexts/useGenresContext";
 
 export function useTVShows() {
@@ -9,17 +14,19 @@ export function useTVShows() {
   const [totalPages, setTotalPages] = useState(null);
   const [isAutoLoad, setIsAutoLoad] = useState(false);
   const { isTopRatedOn, genre } = useGenres();
-  let topRatedFilter = null;
-  let topRatedPlusGenre = null;
 
-  if (isTopRatedOn) {
-    topRatedFilter = "top_rated";
-    topRatedPlusGenre =
-      "&sort_by=vote_average.desc&vote_count.gte=100";
-  } else {
-    topRatedFilter = "popular";
-    topRatedPlusGenre = "";
-  }
+  const topRatedFilter = useMemo(
+    () => (isTopRatedOn ? "top_rated" : "popular"),
+    [isTopRatedOn],
+  );
+
+  const topRatedPlusGenre = useMemo(
+    () =>
+      isTopRatedOn
+        ? "&sort_by=vote_average.desc&vote_count.gte=100"
+        : "",
+    [isTopRatedOn],
+  );
 
   const fetchTVShows = useCallback(
     async function (signal) {

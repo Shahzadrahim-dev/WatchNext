@@ -1,24 +1,136 @@
-import { useState, useEffect, useCallback } from "react";
+import {
+  useEffect,
+  useCallback,
+  useReducer,
+  useMemo,
+} from "react";
 import { useGenres } from "../contexts/useGenresContext";
 
-export function useAnimes() {
-  const [animes, setAnimes] = useState([]);
-  const [isError, setIsError] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(null);
-  const [isAutoLoad, setIsAutoLoad] = useState(false);
-  const { isTopRatedOn, jaikanGenre } = useGenres();
-  let topRatedFilter = null;
-  let topRatedPlusGenre = null;
+const initialState = {
+  animes: [],
+  isError: false,
+  isLoading: false,
+  page: 1,
+  totalPages: null,
+  isAutoLoad: false,
+};
 
-  if (isTopRatedOn) {
-    topRatedFilter = ""; // by default this api returns top rated
-    topRatedPlusGenre = "order_by=score&sort=desc";
-  } else {
-    topRatedPlusGenre = "";
-    topRatedFilter = "filter=bypopularity&"; // by applying this we get popular anime's list, which is what we want as default
+function animesReducer(state, action) {
+  switch (action.type) {
+    case "setAnimes":
+      return {
+        ...state,
+        animes: action.payload,
+      };
+    case "appendAnimes":
+      return {
+        ...state,
+        animes: [...state.animes, ...action.payload],
+      };
+    case "setIsError":
+      return {
+        ...state,
+        isError: action.payload,
+      };
+
+    case "setIsLoading":
+      return {
+        ...state,
+        isLoading: action.payload,
+      };
+
+    case "setPage":
+      return {
+        ...state,
+        page: action.payload,
+      };
+
+    case "incrementPage":
+      return {
+        ...state,
+        page: state.page + 1,
+      };
+
+    case "setTotalPages":
+      return {
+        ...state,
+        totalPages: action.payload,
+      };
+
+    case "setIsAutoLoad":
+      return {
+        ...state,
+        isAutoLoad: action.payload,
+      };
+    default:
+      throw new Error("Unknown action");
   }
+}
+
+export function useAnimes() {
+  const [
+    {
+      animes,
+      isError,
+      isLoading,
+      page,
+      totalPages,
+      isAutoLoad,
+    },
+    dispatch,
+  ] = useReducer(animesReducer, initialState);
+
+  const setAnimes = useCallback((anime) => {
+    dispatch({ type: "setAnimes", payload: anime });
+  }, []);
+
+  const appendAnimes = useCallback((anime) => {
+    dispatch({ type: "appendAnimes", payload: anime });
+  }, []);
+
+  const setIsError = useCallback((isError) => {
+    dispatch({ type: "setIsError", payload: isError });
+  }, []);
+
+  const setIsLoading = useCallback((isLoading) => {
+    dispatch({ type: "setIsLoading", payload: isLoading });
+  }, []);
+
+  const setPage = useCallback((page) => {
+    dispatch({ type: "setPage", payload: page });
+  }, []);
+
+  const incrementPage = useCallback(() => {
+    dispatch({ type: "incrementPage" });
+  }, []);
+
+  const setTotalPages = useCallback((totalPages) => {
+    dispatch({
+      type: "setTotalPages",
+      payload: totalPages,
+    });
+  }, []);
+
+  const setIsAutoLoad = useCallback((isAutoLoad) => {
+    dispatch({
+      type: "setIsAutoLoad",
+      payload: isAutoLoad,
+    });
+  }, []);
+
+  const { isTopRatedOn, jaikanGenre } = useGenres();
+
+  // by default this api returns top rated
+  // by applying "filter=bypopularity&" we get popular anime's list, which is what we want as default
+  const topRatedFilter = useMemo(
+    () => (isTopRatedOn ? "" : "filter=bypopularity&"),
+    [isTopRatedOn],
+  );
+
+  const topRatedPlusGenre = useMemo(
+    () => (isTopRatedOn ? "order_by=score&sort=desc" : ""),
+    [isTopRatedOn],
+  );
 
   const fetchAnime = useCallback(
     async function (signal) {
@@ -27,7 +139,6 @@ export function useAnimes() {
 
       try {
         let res = null;
-
         if (jaikanGenre) {
           res = await fetch(
             ` https://api.jikan.moe/v4/anime?genres=${jaikanGenre.mal_id}&${topRatedPlusGenre}&page=${page}`,
@@ -43,12 +154,13 @@ export function useAnimes() {
         if (!res.ok) throw new Error("unable to fetch");
         const dataObj = await res.json();
 
-        setTotalPages(dataObj.pagination.last_visible_page);
+        setTotalPages(
+          dataObj?.pagination.last_visible_page,
+        );
 
-        setAnimes((prev) => [...prev, ...dataObj.data]);
+        appendAnimes(dataObj?.data);
       } catch (e) {
         if (e.name !== "AbortError") {
-          console.log(e.message);
           setIsError(true);
         }
       } finally {
@@ -58,13 +170,22 @@ export function useAnimes() {
       }
     },
 
-    [jaikanGenre, page, topRatedFilter, topRatedPlusGenre],
+    [
+      appendAnimes,
+      jaikanGenre,
+      page,
+      setIsError,
+      setIsLoading,
+      setTotalPages,
+      topRatedFilter,
+      topRatedPlusGenre,
+    ],
   );
 
   useEffect(() => {
     setAnimes([]);
     setPage(1);
-  }, [isTopRatedOn, jaikanGenre]);
+  }, [isTopRatedOn, jaikanGenre, setAnimes, setPage]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,7 +193,7 @@ export function useAnimes() {
     return () => controller.abort();
   }, [fetchAnime]);
 
-  const loadNextAnimePage = () => setPage((p) => p + 1);
+  const loadNextAnimePage = () => incrementPage();
 
   return {
     animes,

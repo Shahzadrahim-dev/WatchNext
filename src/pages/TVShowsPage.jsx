@@ -1,14 +1,22 @@
+import { useEffect, useState } from "react";
+
 import CardGridContainer from "../components/presentational/CardGridContainer";
 import MediaCard from "../components/presentational/MediaCard";
-import { useTVShows } from "../hooks/useTVShows";
 import Error from "../components/presentational/Error";
 import CardSkeleton from "../components/ui/CardSkeleton";
-import { useGenres } from "../contexts/useGenresContext";
 import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
 import GenresFilterTag from "../components/presentational/GenresFilterTag";
 import filmSVG from "../assets/film.svg";
 
+import { useTVShows } from "../hooks/useTVShows";
+import { useGenres } from "../contexts/useGenresContext";
+import { useMediaStatus } from "../hooks/useMediaStatus";
+
 function TVShowsPage() {
+  // this state is to prevent a flicker when switching genres
+  const [toDisplayMessage, setToDisplayMessage] =
+    useState("on");
+
   const {
     tvShows,
     isLoading,
@@ -19,10 +27,18 @@ function TVShowsPage() {
     page,
     totalPages,
   } = useTVShows();
+
   const { setIsTopRatedOn, isTopRatedOn, genre, setGenre } =
     useGenres();
 
-  console.log(genre);
+  const { setMediaStatus } = useMediaStatus(tvShows);
+
+  useEffect(() => {
+    if (tvShows.length > 0) {
+      setToDisplayMessage("off");
+    }
+  }, [tvShows.length]);
+
   return (
     <>
       <div className="flex justify-end">
@@ -49,7 +65,11 @@ function TVShowsPage() {
       >
         {tvShows?.map((tvShow) => {
           return (
-            <MediaCard key={tvShow.id} media={tvShow} />
+            <MediaCard
+              key={tvShow.id}
+              media={tvShow}
+              setMediaStatus={setMediaStatus}
+            />
           );
         })}
 
@@ -66,7 +86,8 @@ function TVShowsPage() {
         </div>
       )}
 
-      {genre?.type === "Movie" ? (
+      {genre?.type === "Movie" &&
+      toDisplayMessage === "on" ? (
         <div
           className="flex flex-col h-[55vh] items-center justify-center
             text-[1.1rem]"

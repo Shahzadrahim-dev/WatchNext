@@ -1,14 +1,22 @@
-import { useMovies } from "../hooks/useMovies";
+import { useState, useEffect } from "react";
+
+import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
+import GenresFilterTag from "../components/presentational/GenresFilterTag";
 import CardGridContainer from "../components/presentational/CardGridContainer";
 import MediaCard from "../components/presentational/MediaCard";
 import Error from "../components/presentational/Error";
 import CardSkeleton from "../components/ui/CardSkeleton";
-import { useGenres } from "../contexts/useGenresContext";
 import filmSVG from "../assets/film.svg";
-import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
-import GenresFilterTag from "../components/presentational/GenresFilterTag";
+
+import { useMovies } from "../hooks/useMovies";
+import { useGenres } from "../contexts/useGenresContext";
+import { useMediaStatus } from "../hooks/useMediaStatus";
 
 function MoviesPage() {
+  // this state is to prevent a flicker when switching genres
+  const [toDisplayMessage, setToDisplayMessage] =
+    useState("on");
+
   const {
     isLoading,
     movieList,
@@ -19,8 +27,17 @@ function MoviesPage() {
     totalPages,
     page,
   } = useMovies();
+
   const { setIsTopRatedOn, isTopRatedOn, genre, setGenre } =
     useGenres();
+
+  const { setMediaStatus } = useMediaStatus(movieList);
+
+  useEffect(() => {
+    if (movieList.length > 0) {
+      setToDisplayMessage("off");
+    }
+  }, [movieList.length]);
 
   return (
     <>
@@ -48,7 +65,11 @@ function MoviesPage() {
         isPageLimitExceeded={page === totalPages}
       >
         {movieList?.map((movie) => (
-          <MediaCard key={movie.id} media={movie} />
+          <MediaCard
+            key={movie.id}
+            media={movie}
+            setMediaStatus={setMediaStatus}
+          />
         ))}
 
         {genre?.type === "TV" ||
@@ -64,7 +85,7 @@ function MoviesPage() {
         </div>
       )}
 
-      {genre?.type === "TV" ? (
+      {genre?.type === "TV" && toDisplayMessage === "on" ? (
         <div
           className="flex flex-col h-[55vh] items-center justify-center
             text-[1.1rem]"

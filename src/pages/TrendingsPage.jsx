@@ -1,11 +1,12 @@
-import { useTrending } from "../hooks/useTrending";
 import CardGridContainer from "../components/presentational/CardGridContainer";
 import MediaCard from "../components/presentational/MediaCard";
 import Error from "../components/presentational/Error";
 import CardSkeleton from "../components/ui/CardSkeleton";
-import { useGenres } from "../contexts/useGenresContext";
 import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
-import GenresFilterTag from "../components/presentational/GenresFilterTag";
+
+import { useTrending } from "../hooks/useTrending";
+import { useGenres } from "../contexts/useGenresContext";
+import { useMediaStatus } from "../hooks/useMediaStatus";
 
 function TrendingsPage() {
   const {
@@ -15,8 +16,12 @@ function TrendingsPage() {
     getNextTrendingsPage,
     isAutoLoad,
     setIsAutoLoad,
+    totalPages,
+    page,
   } = useTrending();
+
   const { setIsTopRatedOn, isTopRatedOn } = useGenres();
+  const { setMediaStatus } = useMediaStatus(trendings);
 
   return (
     <>
@@ -36,9 +41,14 @@ function TrendingsPage() {
         isAutoLoad={isAutoLoad}
         setIsAutoLoad={setIsAutoLoad}
         margin={true}
+        isPageLimitExceeded={page === totalPages}
       >
         {trendings?.map((trending) => (
-          <MediaCard key={trending.id} media={trending} />
+          <MediaCard
+            key={trending.id}
+            media={trending}
+            setMediaStatus={setMediaStatus}
+          />
         ))}
 
         {isLoading &&

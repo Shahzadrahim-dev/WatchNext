@@ -1,20 +1,24 @@
 import CardGridContainer from "../components/presentational/CardGridContainer";
-import MediaCard from "../components/presentational/MediaCard";
-import { useMediaStatusFromLS } from "../hooks/useMediaStatusFromLS";
+import MediaStatusCard from "../components/presentational/MediaStatusCard";
 import CardSkeleton from "../components/ui/CardSkeleton";
 import Error from "../components/presentational/Error";
 import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
+
+import { useMediaStatus } from "../hooks/useMediaStatus";
+import { useGetMediaStatus } from "../hooks/useGetMediaStatus";
 import { useGenres } from "../contexts/useGenresContext";
 
 function FavoritesPage() {
   const {
     media,
-    setMedia,
     isLoading,
     isError,
     skeletonCount,
-  } = useMediaStatusFromLS("favorites");
+    setFilterMedia,
+  } = useGetMediaStatus("favorites");
+
   const { setIsTopRatedOn, isTopRatedOn } = useGenres();
+  const { setMediaStatus } = useMediaStatus(media);
 
   return (
     <>
@@ -28,25 +32,26 @@ function FavoritesPage() {
         isError={isError}
         isMediaStatus={true}
       >
-        {!isError &&
-          !isLoading &&
-          media?.map((media) => {
-            return (
-              <MediaCard
-                key={media.id}
-                media={media}
-                setFilteredMedia={setMedia}
-                mediaStatusType="favorites"
-              />
-            );
-          })}
-
         {isLoading &&
           Array.from({ length: skeletonCount }).map(
             (_, i) => (
               <CardSkeleton key={`skeleton-${i}`} />
             ),
           )}
+
+        {!isError &&
+          !isLoading &&
+          media?.map((media) => {
+            return (
+              <MediaStatusCard
+                setMediaStatus={setMediaStatus}
+                key={media.id || media.mal_id}
+                media={media}
+                filter={setFilterMedia}
+                mediaStatusType="favorites"
+              />
+            );
+          })}
       </CardGridContainer>
       {isError && (
         <div className="flex h-[65vh] items-center justify-center text-[1.1rem]">
