@@ -35,7 +35,7 @@ function useRecents() {
 
   if (context === undefined) {
     throw new Error(
-      "QuizContext was used outside of the QuizProvider",
+      "useRecents was used outside recent provider",
     );
   }
 

@@ -92,7 +92,7 @@ function MediaStatusCard({
   function handleWatched(e) {
     e.stopPropagation();
     setIsWatched((prev) => !prev);
-    filter({ media, mediaId });
+    filter(mediaId);
 
     setMediaStatus((prev) => {
       return {
@@ -129,7 +129,7 @@ function MediaStatusCard({
   function handleWatchlisted(e) {
     e.stopPropagation();
     setIsWatchlisted((prev) => !prev);
-    filter({ media, mediaId });
+    filter(mediaId);
 
     setMediaStatus((prev) => {
       return {

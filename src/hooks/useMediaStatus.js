@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 
-function useMediaStatus({ media }) {
-  console.log("hi");
+// this component is for updating status when click favorite, watchlist or watchedlist buttons on media cards
+function useMediaStatus() {
   const [mediaStatus, setMediaStatus] = useState(() => {
     try {
       const item = localStorage.getItem("mediaStatus");
@@ -11,26 +11,6 @@ function useMediaStatus({ media }) {
       return {};
     }
   });
-
-  useEffect(() => {
-    const initialMovieStatus = {};
-    if (
-      Object.keys(mediaStatus).length === 0 &&
-      media?.length > 0
-    ) {
-      for (const media of media) {
-        initialMovieStatus[media.id] = {
-          isWatched: false,
-          isFavorited: false,
-          isWatchListed: false,
-          isAnime: media.mal_id ? true : false,
-          isTVShow: media?.number_of_seasons ? true : false,
-        };
-      }
-
-      setMediaStatus(initialMovieStatus);
-    }
-  }, [mediaStatus, media]);
 
   useEffect(() => {
     try {

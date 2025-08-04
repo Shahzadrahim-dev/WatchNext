@@ -31,7 +31,7 @@ function MoviesPage() {
   const { setIsTopRatedOn, isTopRatedOn, genre, setGenre } =
     useGenres();
 
-  const { setMediaStatus } = useMediaStatus(movieList);
+  const { setMediaStatus } = useMediaStatus();
 
   useEffect(() => {
     if (movieList.length > 0) {

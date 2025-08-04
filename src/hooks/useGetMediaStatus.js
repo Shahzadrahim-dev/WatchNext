@@ -1,6 +1,8 @@
 import { useEffect, useReducer, useCallback } from "react";
 import { useGenres } from "../contexts/useGenresContext";
 
+// this component is to retrieve data from LS to show what movies have they favorited, watchlisted or watched
+
 const initialState = {
   media: [],
   isLoading: false,
@@ -24,11 +26,12 @@ function getMediaStatusReducer(state, action) {
         ...state,
         media: action.payload,
       };
-    case "setIsLoading":
+    case "setIsLoading": {
       return {
         ...state,
         isLoading: action.payload,
       };
+    }
     case "setIsError":
       return {
         ...state,
@@ -85,7 +88,6 @@ export function useGetMediaStatus(statusType) {
     };
 
     const statusKey = statusMap[statusType];
-
     const controller = new AbortController();
 
     let latestData = {};
@@ -137,8 +139,8 @@ export function useGetMediaStatus(statusType) {
         signal: controller.signal,
       };
 
-      setIsLoading(true);
       setIsError(false);
+      setIsLoading(true);
 
       const fetchedData = await Promise.all(
         filteredIds.map(async (item) => {
@@ -146,10 +148,10 @@ export function useGetMediaStatus(statusType) {
             if (item.isAnime === true) {
               const res = await fetch(
                 `https://api.jikan.moe/v4/anime/${item.id}`,
+                { signal: controller.signal },
               );
               if (!res.ok)
                 throw new Error("unable to fetch");
-
               return await res.json();
             } else if (item.isTVShow === true) {
               const res = await fetch(
@@ -163,7 +165,6 @@ export function useGetMediaStatus(statusType) {
                 `https://api.themoviedb.org/3/movie/${item.id}`,
                 options,
               );
-
               if (!res.ok) throw new Error("unable fetch");
               return await res.json();
             }
@@ -172,8 +173,6 @@ export function useGetMediaStatus(statusType) {
               console.log(err.message);
               setIsError(true);
             }
-          } finally {
-            setIsLoading(false);
           }
         }),
       );
@@ -199,11 +198,13 @@ export function useGetMediaStatus(statusType) {
       }
 
       setMedia(sorted.filter(Boolean));
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
     getMedia();
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [
     isTopRatedOn,
     setIsError,

@@ -79,7 +79,7 @@ function useSearch() {
   const context = useContext(SearchContext);
   if (context === undefined)
     throw new Error(
-      "QuizContext was used outside of the QuizProvider",
+      "useSearch was used outside of the context provider",
     );
   return context;
 }

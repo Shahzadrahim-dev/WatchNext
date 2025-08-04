@@ -28,6 +28,7 @@ function moviesReducer(state, action) {
         movieList: [...state.movieList, ...action.payload],
       };
     case "setIsLoading":
+      console.log(action.payload);
       return {
         ...state,
         isLoading: action.payload,

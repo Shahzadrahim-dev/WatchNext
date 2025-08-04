@@ -5,10 +5,10 @@ import profileIcon from "../../assets/profile-image.jpg";
 import downIcon from "../../assets/down.svg";
 import searchIcon from "../../assets/search.svg";
 import Crown from "../presentational/Crown";
-import { useSearch } from "../../contexts/useSearchContext";
-import { Link } from "react-router-dom";
 import BubbleHamburger from "../ui/BubbleHamburger";
+
 import { useSidebar } from "./sidebar";
+import { useSearch } from "../../contexts/useSearchContext";
 
 function Header() {
   const { setSearchInput, searchInput } = useSearch();

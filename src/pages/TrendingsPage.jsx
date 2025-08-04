@@ -21,7 +21,7 @@ function TrendingsPage() {
   } = useTrending();
 
   const { setIsTopRatedOn, isTopRatedOn } = useGenres();
-  const { setMediaStatus } = useMediaStatus(trendings);
+  const { setMediaStatus } = useMediaStatus();
 
   return (
     <>

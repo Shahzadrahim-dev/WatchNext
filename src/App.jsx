@@ -18,7 +18,6 @@ import FavoritesPage from "./pages/FavoritesPage";
 import WatchListedPage from "./pages/WatchListedPage";
 import WatchedPage from "./pages/WatchedPage";
 import RecentsPage from "./pages/RecentsPage";
-import { MediaStateProvider } from "./contexts/useMediaStateContext";
 import { GenresContextProvider } from "./contexts/useGenresContext";
 import MediaDetailsPage from "./pages/MediaDetailsPage";
 import { RecentProvider } from "./contexts/useRecentContext";
@@ -33,11 +32,9 @@ function App() {
             element={
               <RecentProvider>
                 <GenresContextProvider>
-                  <MediaStateProvider>
-                    <SearchProvider>
-                      <MainLayout />
-                    </SearchProvider>
-                  </MediaStateProvider>
+                  <SearchProvider>
+                    <MainLayout />
+                  </SearchProvider>
                 </GenresContextProvider>
               </RecentProvider>
             }

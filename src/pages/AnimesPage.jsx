@@ -28,7 +28,7 @@ function AnimesPage() {
   } = useGenres();
 
   const { setMediaStatus } = useMediaStatus(animes);
-  console.log(animes);
+
   return (
     <>
       <div className="flex justify-end">

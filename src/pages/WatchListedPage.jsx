@@ -3,6 +3,7 @@ import MediaStatusCard from "../components/presentational/MediaStatusCard";
 import CardSkeleton from "../components/ui/CardSkeleton";
 import Error from "../components/presentational/Error";
 import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
+import MediaStatusMessage from "../components/presentational/MediaStatusMessage";
 
 import { useMediaStatus } from "../hooks/useMediaStatus";
 import { useGetMediaStatus } from "../hooks/useGetMediaStatus";
@@ -17,7 +18,7 @@ function WatchListedPage() {
     setFilterMedia,
   } = useGetMediaStatus("watchlisted");
   const { setIsTopRatedOn, isTopRatedOn } = useGenres();
-  const { setMediaStatus } = useMediaStatus(media);
+  const { setMediaStatus } = useMediaStatus();
 
   return (
     <>
@@ -54,6 +55,12 @@ function WatchListedPage() {
       {isError && (
         <div className="flex h-[65vh] items-center justify-center text-[1.1rem]">
           <Error />
+        </div>
+      )}
+
+      {!isError && media?.length === 0 && (
+        <div className="flex h-[65vh] items-center justify-center text-[1.1rem]">
+          <MediaStatusMessage statusType={"watchlist"} />
         </div>
       )}
     </>

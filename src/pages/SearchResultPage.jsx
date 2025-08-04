@@ -22,7 +22,7 @@ function SearchResultPage() {
     page,
   } = useSearchMedia();
 
-  const { setMediaStatus } = useMediaStatus(searchMedia);
+  const { setMediaStatus } = useMediaStatus();
 
   const { hasSearched, searchInput } = useSearch();
   const { setIsTopRatedOn, isTopRatedOn } = useGenres();

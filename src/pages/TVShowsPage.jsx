@@ -31,7 +31,7 @@ function TVShowsPage() {
   const { setIsTopRatedOn, isTopRatedOn, genre, setGenre } =
     useGenres();
 
-  const { setMediaStatus } = useMediaStatus(tvShows);
+  const { setMediaStatus } = useMediaStatus();
 
   useEffect(() => {
     if (tvShows.length > 0) {
