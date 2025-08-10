@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/atoms/skeleton";
 import { useSearchParams } from "react-router-dom";
 
-import youtubePlay from "../assets/youtubePlay.png";
-import exclamation from "../assets/exclamation.svg";
-import GenreTag from "../components/presentational/GenreTag";
-import Credits from "../components/presentational/Credits";
-import imageUnavailable from "../assets/imageUnavailable.png";
+import youtubePlay from "@/assets/icons/youtube-play.png";
+import exclamation from "@/assets/icons/exclamation.svg";
+import GenreTag from "@/components/ui/molecules/GenreTag";
+import Credits from "@/components/ui/molecules/Credits";
+import imageUnavailable from "@/assets/images/image-unavailable.png";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
 
 function MediaDetailsPage() {

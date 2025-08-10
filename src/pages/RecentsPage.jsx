@@ -1,7 +1,7 @@
-import { useRecents } from "../contexts/useRecentContext";
-import MediaCard from "../components/presentational/MediaCard";
-import CardGridContainer from "../components/presentational/CardGridContainer";
-import { useMediaStatus } from "../hooks/useMediaStatus";
+import { useRecents } from "@/features/recent";
+import MediaCard from "@/components/ui/organisms/MediaCard";
+import CardGridContainer from "@/components/ui/layouts/CardGridContainer";
+import { useMediaStatus } from "@/hooks/media/useMediaStatus";
 
 function RecentsPage() {
   const { recents } = useRecents();
@@ -13,6 +13,7 @@ function RecentsPage() {
         {recents.map((recent) => {
           return (
             <MediaCard
+              key={recent.id || recent.mal_id}
               media={recent}
               setMediaStatus={setMediaStatus}
             />

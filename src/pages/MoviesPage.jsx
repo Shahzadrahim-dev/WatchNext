@@ -1,16 +1,16 @@
 import { useState, useEffect } from "react";
 
-import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
-import GenresFilterTag from "../components/presentational/GenresFilterTag";
-import CardGridContainer from "../components/presentational/CardGridContainer";
-import MediaCard from "../components/presentational/MediaCard";
-import Error from "../components/presentational/Error";
-import CardSkeleton from "../components/ui/CardSkeleton";
-import filmSVG from "../assets/film.svg";
+import TopRatedFilterTag from "@/components/ui/molecules/TopRatedFilterTag";
+import GenresFilterTag from "@/components/ui/molecules/GenresFilterTag";
+import CardGridContainer from "@/components/ui/layouts/CardGridContainer";
+import MediaCard from "@/components/ui/organisms/MediaCard";
+import Error from "@/components/ui/molecules/Error";
+import CardSkeleton from "@/components/ui/molecules/CardSkeleton";
+import filmSVG from "@/assets/icons/film.svg";
 
-import { useMovies } from "../hooks/useMovies";
-import { useGenres } from "../contexts/useGenresContext";
-import { useMediaStatus } from "../hooks/useMediaStatus";
+import { useMovies } from "@/features/movies";
+import { useGenres } from "@/contexts/GenresContext";
+import { useMediaStatus } from "@/hooks/media/useMediaStatus";
 
 function MoviesPage() {
   // this state is to prevent a flicker when switching genres

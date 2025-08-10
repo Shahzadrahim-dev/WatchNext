@@ -1,13 +1,13 @@
-import CardGridContainer from "../components/presentational/CardGridContainer";
-import MediaStatusCard from "../components/presentational/MediaStatusCard";
-import CardSkeleton from "../components/ui/CardSkeleton";
-import Error from "../components/presentational/Error";
-import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
-import MediaStatusMessage from "../components/presentational/MediaStatusMessage";
+import CardGridContainer from "@/components/ui/layouts/CardGridContainer";
+import MediaStatusCard from "@/components/ui/organisms/MediaStatusCard";
+import CardSkeleton from "@/components/ui/molecules/CardSkeleton";
+import Error from "@/components/ui/molecules/Error";
+import TopRatedFilterTag from "@/components/ui/molecules/TopRatedFilterTag";
+import MediaStatusMessage from "@/components/ui/molecules/MediaStatusMessage";
 
-import { useMediaStatus } from "../hooks/useMediaStatus";
-import { useGetMediaStatus } from "../hooks/useGetMediaStatus";
-import { useGenres } from "../contexts/useGenresContext";
+import { useMediaStatus } from "@/hooks/media/useMediaStatus";
+import { useGetMediaStatus } from "@/hooks/media/useGetMediaStatus";
+import { useGenres } from "@/contexts/GenresContext";
 
 function WatchListedPage() {
   const {

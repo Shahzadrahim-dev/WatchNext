@@ -1,14 +1,14 @@
-import MediaCard from "../components/presentational/MediaCard";
-import CardGridContainer from "../components/presentational/CardGridContainer";
-import Error from "../components/presentational/Error";
-import CardSkeleton from "../components/ui/CardSkeleton";
-import filmSVG from "../assets/film.svg";
-import TopRatedFilterTag from "../components/presentational/TopRatedFilterTag";
+import MediaCard from "@/components/ui/organisms/MediaCard";
+import CardGridContainer from "@/components/ui/layouts/CardGridContainer";
+import Error from "@/components/ui/molecules/Error";
+import CardSkeleton from "@/components/ui/molecules/CardSkeleton";
+import filmSVG from "@/assets/icons/film.svg";
+import TopRatedFilterTag from "@/components/ui/molecules/TopRatedFilterTag";
 
-import { useMediaStatus } from "../hooks/useMediaStatus";
-import { useSearch } from "../contexts/useSearchContext";
-import { useGenres } from "../contexts/useGenresContext";
-import { useSearchMedia } from "../hooks/useSearchMedia";
+import { useMediaStatus } from "@/hooks/media/useMediaStatus";
+import { useSearch } from "@/features/search";
+import { useGenres } from "@/contexts/GenresContext";
+import { useSearchMedia } from "@/features/search";
 
 function SearchResultPage() {
   const {

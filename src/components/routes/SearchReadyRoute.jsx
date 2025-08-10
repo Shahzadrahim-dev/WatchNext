@@ -1,5 +1,5 @@
 import ProtectedRoute from "./ProtectedRoute";
-import { useSearch } from "../../contexts/useSearchContext";
+import { useSearch } from "@/features/search";
 
 function SearchReadyRoute({ children }) {
   const { searchInput, hasFetchStarted } = useSearch();
