@@ -23,7 +23,7 @@ function MoviesPage() {
     isError,
     loadNextMoviePage,
     isAutoLoad,
-    setIsAutoLoad,
+    initiateAutoLoad,
     totalPages,
     page,
   } = useMovies();
@@ -60,7 +60,7 @@ function MoviesPage() {
         isLoading={isLoading}
         isError={isError}
         isAutoLoad={isAutoLoad}
-        setIsAutoLoad={setIsAutoLoad}
+        initiateAutoLoad={initiateAutoLoad}
         hasData={movieList?.length > 0}
         isPageLimitExceeded={page === totalPages}
       >

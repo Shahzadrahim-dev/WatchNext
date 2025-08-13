@@ -15,7 +15,7 @@ function TrendingsPage() {
     isError,
     getNextTrendingsPage,
     isAutoLoad,
-    setIsAutoLoad,
+    initiateAutoLoad,
     totalPages,
     page,
   } = useTrending();
@@ -39,7 +39,7 @@ function TrendingsPage() {
         isError={isError}
         onLoadMore={getNextTrendingsPage}
         isAutoLoad={isAutoLoad}
-        setIsAutoLoad={setIsAutoLoad}
+        initiateAutoLoad={initiateAutoLoad}
         margin={true}
         isPageLimitExceeded={page === totalPages}
       >

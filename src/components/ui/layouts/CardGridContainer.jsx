@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/atoms/button";
 import { useGenres } from "@/contexts/GenresContext";
 import { cn } from "@/utils/cn";
+
 function CardGridContainer({
   children,
   onLoadMore,
@@ -9,7 +10,7 @@ function CardGridContainer({
   isError,
   hasData,
   isAutoLoad,
-  setIsAutoLoad,
+  initiateAutoLoad,
   isPageLimitExceeded,
   isSearchValid = true,
   isMediaStatus = false,
@@ -76,7 +77,7 @@ function CardGridContainer({
               className="w-30 h-10"
               disabled={isLoading}
               onClick={() => {
-                setIsAutoLoad((prev) => !prev);
+                initiateAutoLoad();
               }}
             >
               <span className="hover:opacity-80 text-[.95rem]">

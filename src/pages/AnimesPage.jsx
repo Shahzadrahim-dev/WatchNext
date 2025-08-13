@@ -16,7 +16,7 @@ function AnimesPage() {
     isError,
     loadNextAnimePage,
     isAutoLoad,
-    setIsAutoLoad,
+    initiateAutoLoad,
     page,
     totalPages,
   } = useAnimes();
@@ -51,7 +51,7 @@ function AnimesPage() {
         isError={isError}
         onLoadMore={loadNextAnimePage}
         isAutoLoad={isAutoLoad}
-        setIsAutoLoad={setIsAutoLoad}
+        initiateAutoLoad={initiateAutoLoad}
         isPageLimitExceeded={page === totalPages}
         jaikan={true}
       >

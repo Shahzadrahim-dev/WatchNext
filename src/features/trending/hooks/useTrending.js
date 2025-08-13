@@ -1,90 +1,40 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useCallback } from "react";
 import { useGenres } from "@/contexts/GenresContext";
-
+import { useDispatch, useSelector } from "react-redux";
 import {
-  fetchDetails,
-  fetchTrendingsMedia,
-} from "@/features/trending/services/trendingServices";
+  setTrendings,
+  setPage,
+  incrementPage,
+  setIsAutoLoad,
+  fetchTrendingsData,
+} from "@/features/trending/store/trendingsSlice";
 
 export function useTrending() {
-  const [trendings, setTrendings] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
-  const [page, setPage] = useState(1);
-  const [isAutoLoad, setIsAutoLoad] = useState(false);
   const { isTopRatedOn } = useGenres();
-  const [totalPages, setTotalPages] = useState(null);
+  const dispatch = useDispatch();
+
+  const {
+    trendings,
+    isLoading,
+    isError,
+    page,
+    isAutoLoad,
+    totalPages,
+  } = useSelector((store) => store.trendings);
 
   const fetchTrendings = useCallback(
-    async function (signal) {
-      const token = import.meta.env.VITE_TMDB_API_TOKEN;
-
-      setIsLoading(true);
-      setIsError(false);
-
-      const options = {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        signal: signal,
-      };
-
-      try {
-        let data = await fetchTrendingsMedia(page, options);
-
-        setTotalPages(data.total_pages);
-
-        const filteredData =
-          data?.results?.filter(
-            (item) => item.media_type !== "person",
-          ) || [];
-
-        const detailedFilteredData = await Promise.all(
-          filteredData.map((item) =>
-            fetchDetails(item, options),
-          ),
-        );
-
-        let sorted = [];
-        if (isTopRatedOn) {
-          // sort by top rated
-          sorted = [...detailedFilteredData].sort(
-            (a, b) => {
-              const ratingA =
-                a.vote_average || a.score || 0;
-              const ratingB =
-                b.vote_average || b.score || 0;
-              return ratingB - ratingA; // highest rating first
-            },
-          );
-        } else {
-          sorted = detailedFilteredData;
-        }
-
-        setTrendings((prev) => [
-          ...prev,
-          ...sorted.filter(Boolean),
-        ]);
-      } catch (e) {
-        if (e.name !== "AbortError") {
-          console.log(e.message);
-          setIsError(true);
-        }
-      } finally {
-        if (!signal.aborted) {
-          setIsLoading(false);
-        }
-      }
+    function (signal) {
+      dispatch(
+        fetchTrendingsData(signal, page, isTopRatedOn),
+      );
     },
-    [isTopRatedOn, page],
+    [dispatch, isTopRatedOn, page],
   );
 
   useEffect(() => {
-    setTrendings([]);
-    setPage(1);
-  }, [isTopRatedOn]);
+    dispatch(setTrendings([]));
+    dispatch(setPage(1));
+  }, [dispatch, isTopRatedOn]);
 
   useEffect(
     function () {
@@ -98,16 +48,18 @@ export function useTrending() {
   );
 
   function getNextTrendingsPage() {
-    setPage((prev) => prev + 1);
+    dispatch(incrementPage());
   }
-
+  function initiateAutoLoad() {
+    dispatch(setIsAutoLoad(true));
+  }
   return {
     trendings,
     isLoading,
     isError,
     getNextTrendingsPage,
     isAutoLoad,
-    setIsAutoLoad,
+    initiateAutoLoad,
     totalPages,
     page,
   };

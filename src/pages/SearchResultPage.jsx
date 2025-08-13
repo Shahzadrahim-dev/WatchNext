@@ -17,7 +17,7 @@ function SearchResultPage() {
     isError,
     getSearchMediaNextPage,
     isAutoLoad,
-    setIsAutoLoad,
+    initiateAutoLoad,
     totalPages,
     page,
   } = useSearchMedia();
@@ -49,7 +49,7 @@ function SearchResultPage() {
         isError={isError}
         hasData={searchMedia?.length > 0}
         isAutoLoad={isAutoLoad}
-        setIsAutoLoad={setIsAutoLoad}
+        initiateAutoLoad={initiateAutoLoad}
         isPageLimitExceeded={page === totalPages}
         isSearchValid={searchInput.trim().length >= 3}
         margin={true}
