@@ -25,7 +25,7 @@ export function useTrending() {
   const fetchTrendings = useCallback(
     function (signal) {
       dispatch(
-        fetchTrendingsData(signal, page, isTopRatedOn),
+        fetchTrendingsData({ signal, page, isTopRatedOn }),
       );
     },
     [dispatch, isTopRatedOn, page],

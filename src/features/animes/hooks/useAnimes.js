@@ -38,13 +38,13 @@ export function useAnimes() {
   const fetchAnime = useCallback(
     (signal) => {
       dispatch(
-        fetchAnimeData(
+        fetchAnimeData({
           jaikanGenre,
           page,
           topRatedFilter,
           topRatedPlusGenre,
           signal,
-        ),
+        }),
       );
     },
     [

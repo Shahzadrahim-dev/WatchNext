@@ -1,110 +1,409 @@
-import { useState, useEffect, useCallback } from "react";
-import { useGenres } from "@/contexts/GenresContext";
+import {
+  fetchDetails,
+  fetchSearchData,
+} from "@/features/search/services/searchServices";
 
-export function useTrending() {
-  const [trendings, setTrendings] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
-  const [page, setPage] = useState(1);
-  const [isAutoLoad, setIsAutoLoad] = useState(false);
-  const [totalPages, setTotalPages] = useState(null);
+import {
+  createSlice,
+  createAsyncThunk,
+} from "@reduxjs/toolkit";
 
-  const { isTopRatedOn } = useGenres();
+const initialState = {
+  isLoading: false,
+  searchMedia: [],
+  isError: false,
+  page: 1,
+  totalPages: null,
+  isAutoLoad: false,
+};
 
-  const fetchTrendings = useCallback(
-    async function (signal) {
-      const token = import.meta.env.VITE_TMDB_API_TOKEN;
+const fetchSearchMediaData = createAsyncThunk(
+  "searchMedia/fetchSearchMediaData",
+  async (
+    {
+      signal,
+      pageNumber = 1,
+      append = false,
+      searchInput,
+      setHasFetchStarted,
+      isTopRatedOn,
+      setHasSearched,
+    },
+    { rejectWithValue, dispatch },
+  ) => {
+    const token = import.meta.env.VITE_TMDB_API_TOKEN;
 
-      setIsLoading(true);
-      setIsError(false);
+    const options = {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      signal: signal,
+    };
 
-      const options = {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        signal: signal,
-      };
+    try {
+      if (searchInput.trim().length >= 3) {
+        setHasFetchStarted(true);
 
-      try {
-        let data = await fetchTrendingsMedia(page, options);
+        if (!append) {
+          dispatch(setPage(pageNumber));
+          dispatch(setIsAutoLoad(false));
+        }
 
-        setTotalPages(data.total_pages);
+        const [movieData, tvData] = await Promise.all([
+          fetchSearchData(
+            searchInput,
+            pageNumber,
+            "movie",
+            options,
+          ),
+          fetchSearchData(
+            searchInput,
+            pageNumber,
+            "tv",
+            options,
+          ),
+        ]);
 
-        const filteredData =
-          data?.results?.filter(
-            (item) => item.media_type !== "person",
-          ) || [];
+        const combinedResults = [
+          ...(movieData.results?.map((item) => ({
+            ...item,
+            media_type: "movie",
+          })) || []),
+          ...(tvData.results?.map((item) => ({
+            ...item,
+            media_type: "tv",
+          })) || []),
+        ];
 
-        const detailedFilteredData = await Promise.all(
-          filteredData.map((item) =>
-            fetchDetails(item, options),
+        let sorted = [];
+
+        if (isTopRatedOn) {
+          // sort by top rated
+          sorted = [...combinedResults].sort((a, b) => {
+            const ratingA = a.vote_average || a.score || 0;
+            const ratingB = b.vote_average || b.score || 0;
+            return ratingB - ratingA; // highest rating first
+          });
+        } else {
+          sorted = combinedResults;
+        }
+
+        dispatch(
+          setTotalPages(
+            Math.max(
+              movieData.total_pages,
+              tvData.total_pages,
+            ),
           ),
         );
 
-        let sorted = [];
-        if (isTopRatedOn) {
-          // sort by top rated
-          sorted = [...detailedFilteredData].sort(
-            (a, b) => {
-              const ratingA =
-                a.vote_average || a.score || 0;
-              const ratingB =
-                b.vote_average || b.score || 0;
-              return ratingB - ratingA; // highest rating first
-            },
-          );
+        const detailedResults = await Promise.all(
+          sorted.map((item) =>
+            fetchDetails(item, options, item.media_type),
+          ),
+        );
+
+        const finalResults =
+          detailedResults.filter(Boolean);
+
+        if (append) {
+          dispatch(appendSearchMedia(finalResults));
         } else {
-          sorted = detailedFilteredData;
+          dispatch(setSearchMedia(finalResults));
         }
 
-        setTrendings((prev) => [
-          ...prev,
-          ...sorted.filter(Boolean),
-        ]);
-      } catch (e) {
-        if (e.name !== "AbortError") {
-          console.log(e.message);
-          setIsError(true);
-        }
-      } finally {
-        if (!signal.aborted) {
-          setIsLoading(false);
-        }
+        setHasSearched(true);
+        return {
+          searchMedia: finalResults,
+          append,
+          totalPages: Math.max(
+            movieData.total_pages,
+            tvData.total_pages,
+          ),
+        };
+      } else {
+        dispatch(setPage(1));
+        dispatch(setIsAutoLoad(false));
       }
+    } catch (e) {
+      if (e.name !== "AbortError") {
+        console.log(e.message);
+        dispatch(setIsError(true));
+      }
+    }
+  },
+);
+
+const searchMediaSlice = createSlice({
+  name: "searchMedia",
+  initialState,
+  reducers: {
+    setSearchMedia(state, action) {
+      state.searchMedia = action.payload;
     },
-    [isTopRatedOn, page],
-  );
-
-  useEffect(() => {
-    setTrendings([]);
-    setPage(1);
-  }, [isTopRatedOn]);
-
-  useEffect(
-    function () {
-      const controller = new AbortController();
-      fetchTrendings(controller.signal);
-      return () => {
-        controller.abort();
-      };
+    setPage(state, action) {
+      state.page = action.payload;
     },
-    [fetchTrendings],
-  );
+    incrementPage(state) {
+      state.page += 1;
+    },
+    setIsAutoLoad(state, action) {
+      state.isAutoLoad = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchSearchMediaData.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+      })
+      .addCase(
+        fetchSearchMediaData.fulfilled,
+        (state, action) => {
+          if (action.payload.append) {
+            state.searchMedia = [
+              ...state.searchMedia,
+              ...action.payload.searchMedia,
+            ];
+          } else {
+            state.searchMedia = action.payload.searchMedia;
+          }
 
-  function getNextTrendingsPage() {
-    setPage((prev) => prev + 1);
-  }
+          state.totalPages = action.payload.totalPages;
+          state.isLoading = false;
+        },
+      );
+  },
+});
 
-  return {
-    trendings,
-    isLoading,
-    isError,
-    getNextTrendingsPage,
-    isAutoLoad,
-    setIsAutoLoad,
-    totalPages,
-    page,
-  };
-}
+export const {
+  setPage,
+  setIsAutoLoad,
+  incrementPage,
+  setSearchMedia,
+} = searchMediaSlice.actions;
+// export default function searchMediaReducer(
+//   state = initialState,
+//   action,
+// ) {
+//   switch (action.type) {
+//     case "search/setIsLoading":
+//       return {
+//         ...state,
+//         isLoading: action.payload,
+//       };
+
+//     case "search/setSearchMedia":
+//       return {
+//         ...state,
+//         searchMedia: action.payload,
+//       };
+
+//     case "search/appendSearchMedia":
+//       return {
+//         ...state,
+//         searchMedia: [
+//           ...state.searchMedia,
+//           ...action.payload,
+//         ],
+//       };
+
+//     case "search/setIsError":
+//       return {
+//         ...state,
+//         isError: action.payload,
+//       };
+
+//     case "search/setPage":
+//       return {
+//         ...state,
+//         page: action.payload,
+//       };
+
+//     case "search/incrementPage":
+//       return {
+//         ...state,
+//         page: state.page + 1,
+//       };
+
+//     case "search/setTotalPages":
+//       return {
+//         ...state,
+//         totalPages: action.payload,
+//       };
+
+//     case "search/setIsAutoLoad":
+//       return {
+//         ...state,
+//         isAutoLoad: action.payload,
+//       };
+
+//     default:
+//       return state;
+//   }
+// }
+
+// //action creators
+// export const setIsLoading = (isLoading) => {
+//   return {
+//     type: "search/setIsLoading",
+//     payload: isLoading,
+//   };
+// };
+
+// export const setSearchMedia = (searchMedia) => {
+//   return {
+//     type: "search/setSearchMedia",
+//     payload: searchMedia,
+//   };
+// };
+
+// export const appendSearchMedia = (searchMedia) => {
+//   return {
+//     type: "search/appendSearchMedia",
+//     payload: searchMedia,
+//   };
+// };
+
+// export const setIsError = (isError) => {
+//   return { type: "search/setIsError", payload: isError };
+// };
+
+// export const setPage = (page) => {
+//   return { type: "search/setPage", payload: page };
+// };
+
+// export const incrementPage = () => {
+//   return { type: "search/incrementPage" };
+// };
+
+// export const setTotalPages = (totalPages) => {
+//   return {
+//     type: "search/setTotalPages",
+//     payload: totalPages,
+//   };
+// };
+
+// export const setIsAutoLoad = (isAutoLoad) => {
+//   return {
+//     type: "search/setIsAutoLoad",
+//     payload: isAutoLoad,
+//   };
+// };
+
+// //thunk
+// export function fetchSearchMediaData({
+//   signal,
+//   pageNumber = 1,
+//   append = false,
+//   searchInput,
+//   setHasFetchStarted,
+//   isTopRatedOn,
+//   setHasSearched,
+// }) {
+//   return async function (dispatch) {
+//     const token = import.meta.env.VITE_TMDB_API_TOKEN;
+
+//     dispatch(setIsError(false));
+//     dispatch(setIsLoading(true));
+
+//     const options = {
+//       method: "GET",
+//       headers: {
+//         accept: "application/json",
+//         Authorization: `Bearer ${token}`,
+//       },
+//       signal: signal,
+//     };
+
+//     try {
+//       if (searchInput.trim().length >= 3) {
+//         setHasFetchStarted(true);
+
+//         if (!append) {
+//           dispatch(setPage(pageNumber));
+//           dispatch(setIsAutoLoad(false));
+//         }
+
+//         const [movieData, tvData] = await Promise.all([
+//           fetchSearchData(
+//             searchInput,
+//             pageNumber,
+//             "movie",
+//             options,
+//           ),
+//           fetchSearchData(
+//             searchInput,
+//             pageNumber,
+//             "tv",
+//             options,
+//           ),
+//         ]);
+
+//         const combinedResults = [
+//           ...(movieData.results?.map((item) => ({
+//             ...item,
+//             media_type: "movie",
+//           })) || []),
+//           ...(tvData.results?.map((item) => ({
+//             ...item,
+//             media_type: "tv",
+//           })) || []),
+//         ];
+
+//         let sorted = [];
+
+//         if (isTopRatedOn) {
+//           // sort by top rated
+//           sorted = [...combinedResults].sort((a, b) => {
+//             const ratingA = a.vote_average || a.score || 0;
+//             const ratingB = b.vote_average || b.score || 0;
+//             return ratingB - ratingA; // highest rating first
+//           });
+//         } else {
+//           sorted = combinedResults;
+//         }
+
+//         dispatch(
+//           setTotalPages(
+//             Math.max(
+//               movieData.total_pages,
+//               tvData.total_pages,
+//             ),
+//           ),
+//         );
+
+//         const detailedResults = await Promise.all(
+//           sorted.map((item) =>
+//             fetchDetails(item, options, item.media_type),
+//           ),
+//         );
+
+//         const finalResults =
+//           detailedResults.filter(Boolean);
+
+//         if (append) {
+//           dispatch(appendSearchMedia(finalResults));
+//         } else {
+//           dispatch(setSearchMedia(finalResults));
+//         }
+
+//         setHasSearched(true);
+//       } else {
+//         dispatch(setPage(1));
+//         dispatch(setIsAutoLoad(false));
+//       }
+//     } catch (e) {
+//       if (e.name !== "AbortError") {
+//         console.log(e.message);
+//         dispatch(setIsError(true));
+//       }
+//     } finally {
+//       if (!signal.aborted) {
+//         dispatch(setIsLoading(false));
+//       }
+//     }
+//   };
+// }

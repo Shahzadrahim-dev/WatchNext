@@ -2,6 +2,10 @@ import {
   fetchTopAnime,
   fetchAnimeByGenre,
 } from "@/features/animes/services/animeServices";
+import {
+  createSlice,
+  createAsyncThunk,
+} from "@reduxjs/toolkit";
 
 const initialState = {
   animes: [],
@@ -12,148 +16,93 @@ const initialState = {
   isAutoLoad: false,
 };
 
-export default function animesReducer(
-  state = initialState,
-  action,
-) {
-  switch (action.type) {
-    case "animes/setAnimes":
-      return {
-        ...state,
-        animes: action.payload,
-      };
-    case "animes/appendAnimes":
-      return {
-        ...state,
-        animes: [...state.animes, ...action.payload],
-      };
-    case "animes/setIsError":
-      return {
-        ...state,
-        isError: action.payload,
-      };
-
-    case "animes/setIsLoading":
-      return {
-        ...state,
-        isLoading: action.payload,
-      };
-
-    case "animes/setPage":
-      return {
-        ...state,
-        page: action.payload,
-      };
-
-    case "animes/incrementPage":
-      return {
-        ...state,
-        page: state.page + 1,
-      };
-
-    case "animes/setTotalPages":
-      return {
-        ...state,
-        totalPages: action.payload,
-      };
-
-    case "animes/setIsAutoLoad":
-      return {
-        ...state,
-        isAutoLoad: action.payload,
-      };
-    default:
-      return state;
-  }
-}
-
-// action creators
-export const setAnimes = (anime) => {
-  return { type: "animes/setAnimes", payload: anime };
-};
-
-export const appendAnimes = (anime) => {
-  return { type: "animes/appendAnimes", payload: anime };
-};
-
-export const setIsError = (isError) => {
-  return { type: "animes/setIsError", payload: isError };
-};
-
-export const setIsLoading = (isLoading) => {
-  return {
-    type: "animes/setIsLoading",
-    payload: isLoading,
-  };
-};
-
-export const setPage = (page) => {
-  return { type: "animes/setPage", payload: page };
-};
-
-export const incrementPage = () => {
-  return { type: "animes/incrementPage" };
-};
-
-export const setTotalPages = (totalPages) => {
-  return {
-    type: "animes/setTotalPages",
-    payload: totalPages,
-  };
-};
-
-export const setIsAutoLoad = (isAutoLoad) => {
-  return {
-    type: "animes/setIsAutoLoad",
-    payload: isAutoLoad,
-  };
-};
-
 //thunk
-export function fetchAnimeData(
-  jaikanGenre,
-  page,
-  topRatedFilter,
-  topRatedPlusGenre,
-  signal,
-) {
-  return async function (dispatch) {
-    dispatch(setIsLoading(true));
-    dispatch(setIsError(false));
-
+export const fetchAnimeData = createAsyncThunk(
+  "animes/fetchAnimeData",
+  async (
+    {
+      jaikanGenre,
+      page,
+      topRatedFilter,
+      topRatedPlusGenre,
+      signal,
+    },
+    { rejectWithValue },
+  ) => {
     try {
-      let dataObj = null;
+      const dataObj = jaikanGenre
+        ? await fetchAnimeByGenre({
+            genreId: jaikanGenre.mal_id,
+            page,
+            signal,
+            filter: topRatedPlusGenre,
+          })
+        : await fetchTopAnime({
+            page,
+            signal,
+            filter: topRatedFilter,
+          });
 
-      if (jaikanGenre) {
-        dataObj = await fetchAnimeByGenre({
-          genreId: jaikanGenre.mal_id,
-          page,
-          signal,
-          filter: topRatedPlusGenre,
+      return dataObj;
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        console.log(err.message);
+        return rejectWithValue({
+          message: err.message,
         });
-      } else {
-        dataObj = await fetchTopAnime({
-          page,
-          signal,
-          filter: topRatedFilter,
-        });
-      }
-
-      dispatch(
-        setTotalPages(
-          dataObj?.pagination.last_visible_page,
-        ),
-      );
-
-      dispatch(appendAnimes(dataObj?.data));
-    } catch (e) {
-      if (e.name !== "AbortError") {
-        dispatch(setIsError(true));
-      }
-    } finally {
-      if (!signal.aborted) {
-        dispatch(setIsLoading(false));
       }
     }
-  };
-}
+  },
+);
+
+const animesSlice = createSlice({
+  name: "animes",
+  initialState,
+  reducers: {
+    setAnimes(state, action) {
+      state.animes = action.payload;
+    },
+    setPage(state, action) {
+      state.page = action.payload;
+    },
+    incrementPage(state) {
+      state.page += 1;
+    },
+    setIsAutoLoad(state, action) {
+      state.isAutoLoad = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchAnimeData.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+      })
+      .addCase(
+        fetchAnimeData.fulfilled,
+        (state, action) => {
+          if (!action.payload) return;
+          state.animes = [
+            ...state.animes,
+            ...action.payload.data,
+          ];
+          state.totalPages =
+            action.payload.pagination?.last_visible_page;
+          state.isLoading = false;
+        },
+      )
+      .addCase(fetchAnimeData.rejected, (state) => {
+        state.isError = true;
+        state.isLoading = false;
+      });
+  },
+});
+
+export const {
+  setPage,
+  incrementPage,
+  setIsAutoLoad,
+  setAnimes,
+} = animesSlice.actions;
+
+export default animesSlice.reducer;

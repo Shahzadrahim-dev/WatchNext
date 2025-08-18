@@ -38,13 +38,13 @@ export function useMovies() {
   const fetchMovies = useCallback(
     (signal) => {
       dispatch(
-        fetchMoviesData(
+        fetchMoviesData({
           signal,
           genre,
           topRatedFilter,
           topRatedPlusGenre,
           page,
-        ),
+        }),
       );
     },
     [

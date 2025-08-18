@@ -4,6 +4,11 @@ import {
   fetchMovieDetails,
 } from "@/features/movies/services/movieServices";
 
+import {
+  createSlice,
+  createAsyncThunk,
+} from "@reduxjs/toolkit";
+
 const initialState = {
   movieList: [],
   isLoading: false,
@@ -13,109 +18,20 @@ const initialState = {
   totalPages: null,
 };
 
-export default function moviesReducer(
-  state = initialState,
-  action,
-) {
-  switch (action.type) {
-    case "movies/setMovieList":
-      return {
-        ...state,
-        movieList: action.payload,
-      };
-    case "movies/appendMovieList":
-      return {
-        ...state,
-        movieList: [...state.movieList, ...action.payload],
-      };
-    case "movies/setIsLoading":
-      return {
-        ...state,
-        isLoading: action.payload,
-      };
-    case "movies/setIsError":
-      return {
-        ...state,
-        isError: action.payload,
-      };
-    case "movies/setPage":
-      return { ...state, page: action.payload };
-    case "movies/incrementPage":
-      return { ...state, page: state.page + 1 };
-    case "movies/setIsAutoLoad":
-      return { ...state, isAutoLoad: action.payload };
-    case "movies/setTotalPages":
-      return { ...state, totalPages: action.payload };
-    default:
-      return state;
-  }
-}
-
-// action creators
-export const setMovieList = (movieList) => {
-  return {
-    type: "movies/setMovieList",
-    payload: movieList,
-  };
-};
-
-export const appendMovieList = (movieList) => {
-  return {
-    type: "movies/appendMovieList",
-    payload: movieList,
-  };
-};
-
-export const setIsLoading = (isLoading) => {
-  return {
-    type: "movies/setIsLoading",
-    payload: isLoading,
-  };
-};
-
-export const setIsError = (isError) => {
-  return {
-    type: "movies/setIsError",
-    payload: isError,
-  };
-};
-
-export const setPage = (page) => {
-  return { type: "movies/setPage", payload: page };
-};
-
-export const incrementPage = () => {
-  return { type: "movies/incrementPage" };
-};
-
-export const setIsAutoLoad = (isAutoLoad) => {
-  return {
-    type: "movies/setIsAutoLoad",
-    payload: isAutoLoad,
-  };
-};
-
-export const setTotalPages = (totalPages) => {
-  return {
-    type: "movies/setTotalPages",
-    payload: totalPages,
-  };
-};
-
 //thunk
-export function fetchMoviesData(
-  signal,
-  genre,
-  topRatedFilter,
-  topRatedPlusGenre,
-  page,
-) {
-  return async function (dispatch) {
+export const fetchMoviesData = createAsyncThunk(
+  "movies/fetchMoviesData",
+  async (
+    {
+      signal,
+      genre,
+      topRatedFilter,
+      topRatedPlusGenre,
+      page,
+    },
+    { rejectWithValue },
+  ) => {
     const token = import.meta.env.VITE_TMDB_API_TOKEN;
-
-    dispatch(setIsLoading(true));
-    dispatch(setIsError(false));
-
     const options = {
       method: "GET",
       headers: {
@@ -126,24 +42,18 @@ export function fetchMoviesData(
     };
 
     try {
-      let data = null;
-
-      if (genre) {
-        data = await fetchMoviesByGenre({
-          genreId: genre.id,
-          page,
-          filter: topRatedPlusGenre,
-          options,
-        });
-      } else {
-        data = await fetchTopMovies({
-          filter: topRatedFilter,
-          options,
-          page,
-        });
-      }
-
-      dispatch(setTotalPages(data.total_pages));
+      const data = genre
+        ? await fetchMoviesByGenre({
+            genreId: genre.id,
+            page,
+            filter: topRatedPlusGenre,
+            options,
+          })
+        : await fetchTopMovies({
+            filter: topRatedFilter,
+            options,
+            page,
+          });
 
       const detailedMovies = await Promise.all(
         data.results.map(async (movie) => {
@@ -159,18 +69,68 @@ export function fetchMoviesData(
         }),
       );
 
-      dispatch(
-        appendMovieList(detailedMovies.filter(Boolean)),
-      );
-    } catch (e) {
-      if (e.name !== "AbortError") {
-        console.log(e.message);
-        dispatch(setIsError(true));
-      }
-    } finally {
-      if (!signal.aborted) {
-        dispatch(setIsLoading(false));
+      return {
+        total_pages: data.total_pages,
+        detailedMovies: detailedMovies.filter(Boolean),
+      };
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        console.log(err.message);
+        return rejectWithValue({ message: err.message });
       }
     }
-  };
-}
+  },
+);
+
+const moviesSlice = createSlice({
+  name: "movies",
+  initialState,
+  reducers: {
+    setMovieList(state, action) {
+      state.movieList = action.payload;
+    },
+    setPage(state, action) {
+      state.page = action.payload;
+    },
+    incrementPage(state) {
+      state.page += 1;
+    },
+    setIsAutoLoad(state, action) {
+      state.isAutoLoad = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchMoviesData.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+      })
+      .addCase(
+        fetchMoviesData.fulfilled,
+        (state, action) => {
+          if (!action.payload) return;
+
+          state.totalPages = action.payload?.total_pages;
+          state.movieList = [
+            ...state.movieList,
+            ...action.payload.detailedMovies,
+          ];
+
+          state.isLoading = false;
+        },
+      )
+      .addCase(fetchMoviesData.rejected, (state) => {
+        state.isError = true;
+        state.isLoading = false;
+      });
+  },
+});
+
+export const {
+  setIsAutoLoad,
+  setPage,
+  incrementPage,
+  setMovieList,
+} = moviesSlice.actions;
+
+export default moviesSlice.reducer;

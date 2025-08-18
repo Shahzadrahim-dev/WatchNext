@@ -3,6 +3,11 @@ import {
   fetchTrendingsMedia,
 } from "@/features/trending/services/trendingServices";
 
+import {
+  createAsyncThunk,
+  createSlice,
+} from "@reduxjs/toolkit";
+
 const initialState = {
   trendings: [],
   isLoading: false,
@@ -12,87 +17,13 @@ const initialState = {
   totalPages: null,
 };
 
-export default function trendingsReducer(
-  state = initialState,
-  action,
-) {
-  switch (action.type) {
-    case "trendings/setTrendings":
-      return { ...state, trendings: action.payload };
-    case "trendings/appendTrendings":
-      return {
-        ...state,
-        trendings: [...state.trendings, ...action.payload],
-      };
-    case "trendings/setIsLoading":
-      return { ...state, isLoading: action.payload };
-    case "trendings/setIsError":
-      return { ...state, isError: action.payload };
-    case "trendings/setPage":
-      return { ...state, page: action.payload };
-    case "trendings/incrementPage":
-      return { ...state, page: state.page + 1 };
-    case "trendings/setIsAutoLoad":
-      return { ...state, isAutoLoad: action.payload };
-    case "trendings/setTotalPages":
-      return { ...state, totalPages: action.payload };
-    default:
-      return state;
-  }
-}
-
-//action creators
-export const appendTrendings = (trending) => {
-  return {
-    type: "trendings/appendTrendings",
-    payload: trending,
-  };
-};
-export const setTrendings = (trending) => {
-  return {
-    type: "trendings/setTrendings",
-    payload: trending,
-  };
-};
-export const setIsLoading = (isLoading) => {
-  return {
-    type: "trendings/setIsLoading",
-    payload: isLoading,
-  };
-};
-export const setIsError = (isError) => {
-  return { type: "trendings/setIsError", payload: isError };
-};
-export const setPage = (page) => {
-  return { type: "trendings/setPage", payload: page };
-};
-export const incrementPage = () => {
-  return { type: "trendings/incrementPage" };
-};
-export const setIsAutoLoad = (isAutoLoad) => {
-  return {
-    type: "trendings/setIsAutoLoad",
-    payload: isAutoLoad,
-  };
-};
-export const setTotalPages = (totalPages) => {
-  return {
-    type: "trendings/setTotalPages",
-    payload: totalPages,
-  };
-};
-
-//thunk
-export function fetchTrendingsData(
-  signal,
-  page,
-  isTopRatedOn,
-) {
-  return async function (dispatch) {
+export const fetchTrendingsData = createAsyncThunk(
+  "trendings/fetchTrendingsData",
+  async (
+    { signal, page, isTopRatedOn },
+    { rejectWithValue },
+  ) => {
     const token = import.meta.env.VITE_TMDB_API_TOKEN;
-
-    dispatch(setIsLoading(true));
-    dispatch(setIsError(false));
 
     const options = {
       method: "GET",
@@ -105,8 +36,6 @@ export function fetchTrendingsData(
 
     try {
       let data = await fetchTrendingsMedia(page, options);
-
-      dispatch(setTotalPages(data.total_pages));
 
       const filteredData =
         data?.results?.filter(
@@ -131,16 +60,66 @@ export function fetchTrendingsData(
         sorted = detailedFilteredData;
       }
 
-      dispatch(appendTrendings(sorted.filter(Boolean)));
-    } catch (e) {
-      if (e.name !== "AbortError") {
-        console.log(e.message);
-        dispatch(setIsError(true));
-      }
-    } finally {
-      if (!signal.aborted) {
-        dispatch(setIsLoading(false));
+      return {
+        totalPages: data.total_pages,
+        trendings: sorted.filter(Boolean),
+      };
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        console.log(err.message);
+        return rejectWithValue({ message: err.message });
       }
     }
-  };
-}
+  },
+);
+
+const trendingsSlice = createSlice({
+  name: "trendings",
+  initialState,
+  reducers: {
+    setTrendings: function (state, action) {
+      state.trendings = action.payload;
+    },
+    setPage: function (state, action) {
+      state.page = action.payload;
+    },
+    incrementPage: function (state) {
+      state.page += 1;
+    },
+    setIsAutoLoad: function (state, action) {
+      state.isAutoLoad = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchTrendingsData.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+      })
+      .addCase(
+        fetchTrendingsData.fulfilled,
+        (state, action) => {
+          if (!action.payload) return;
+
+          state.trendings = [
+            ...state.trendings,
+            ...action.payload.trendings,
+          ];
+          state.totalPages = action.payload.totalPages;
+          state.isLoading = false;
+        },
+      )
+      .addCase(fetchTrendingsData.rejected, (state) => {
+        state.isError = true;
+        state.isLoading = false;
+      });
+  },
+});
+
+export default trendingsSlice.reducer;
+export const {
+  setTrendings,
+  setPage,
+  incrementPage,
+  setIsAutoLoad,
+} = trendingsSlice.actions;
