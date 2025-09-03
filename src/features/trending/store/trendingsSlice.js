@@ -6,16 +6,29 @@ import {
 import {
   createAsyncThunk,
   createSlice,
+  createEntityAdapter,
 } from "@reduxjs/toolkit";
 
-const initialState = {
-  trendings: [],
+// const initialState = {
+//   trendings: [],
+//   isLoading: false,
+//   isError: false,
+//   page: 1,
+//   isAutoLoad: false,
+//   totalPages: null,
+// };
+
+const trendingsAdapter = createEntityAdapter({
+  selectId: (trending) => trending.id,
+});
+
+const initialState = trendingsAdapter.getInitialState({
   isLoading: false,
   isError: false,
   page: 1,
   isAutoLoad: false,
   totalPages: null,
-};
+});
 
 export const fetchTrendingsData = createAsyncThunk(
   "trendings/fetchTrendingsData",
@@ -78,7 +91,8 @@ const trendingsSlice = createSlice({
   initialState,
   reducers: {
     setTrendings: function (state, action) {
-      state.trendings = action.payload;
+      // state.trendings = action.payload;
+      trendingsAdapter.setAll(state, action.payload);
     },
     setPage: function (state, action) {
       state.page = action.payload;
@@ -101,10 +115,16 @@ const trendingsSlice = createSlice({
         (state, action) => {
           if (!action.payload) return;
 
-          state.trendings = [
-            ...state.trendings,
-            ...action.payload.trendings,
-          ];
+          // state.trendings = [
+          //   ...state.trendings,
+          //   ...action.payload.trendings,
+          // ];
+
+          trendingsAdapter.addMany(
+            state,
+            action.payload.trendings,
+          );
+
           state.totalPages = action.payload.totalPages;
           state.isLoading = false;
         },
@@ -123,3 +143,8 @@ export const {
   incrementPage,
   setIsAutoLoad,
 } = trendingsSlice.actions;
+
+export const selectTrendingsState = (state) =>
+  state.trendings;
+export const { selectAll: selectAllTrendings } =
+  trendingsAdapter.getSelectors((state) => state.trendings);

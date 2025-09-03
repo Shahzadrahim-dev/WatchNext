@@ -6,6 +6,8 @@ import {
   incrementPage,
   fetchAnimeData,
   setIsAutoLoad,
+  selectAllAnimes,
+  selectAnimesState,
 } from "@/features/animes/store/animesSlice";
 import { useSelector, useDispatch } from "react-redux";
 
@@ -14,13 +16,13 @@ export function useAnimes() {
   const dispatch = useDispatch();
 
   const {
-    animes,
     isError,
     isLoading,
     page,
     totalPages,
     isAutoLoad,
-  } = useSelector((store) => store.animes);
+  } = useSelector(selectAnimesState);
+  const animes = useSelector(selectAllAnimes);
 
   // by default this api returns top rated
   // by applying "filter=bypopularity&" we get popular anime's list, which is what we want as default

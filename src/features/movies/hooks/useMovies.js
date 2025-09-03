@@ -7,20 +7,21 @@ import {
   setMovieList,
   fetchMoviesData,
   setIsAutoLoad,
+  selectMoviesState,
+  selectAllMovies,
 } from "@/features/movies/store/moviesSlice";
 
 export function useMovies() {
   const { isTopRatedOn, genre } = useGenres();
   const dispatch = useDispatch();
-
   const {
-    movieList,
     isLoading,
     isError,
     page,
     isAutoLoad,
     totalPages,
-  } = useSelector((store) => store.movies);
+  } = useSelector(selectMoviesState);
+  const movieList = useSelector(selectAllMovies);
 
   const topRatedFilter = useMemo(
     () => (isTopRatedOn ? "top_rated" : "popular"),

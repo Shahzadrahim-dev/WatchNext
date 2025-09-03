@@ -1,222 +1,137 @@
-// export default function searchMediaReducer(
-//   state = initialState,
-//   action,
-// ) {
-//   switch (action.type) {
-//     case "search/setIsLoading":
-//       return {
-//         ...state,
-//         isLoading: action.payload,
-//       };
+import {
+  fetchTopMovies,
+  fetchMoviesByGenre,
+  fetchMovieDetails,
+} from "@/features/movies/services/movieServices";
 
-//     case "search/setSearchMedia":
-//       return {
-//         ...state,
-//         searchMedia: action.payload,
-//       };
+import {
+  createSlice,
+  createAsyncThunk,
+  createEntityAdapter,
+} from "@reduxjs/toolkit";
 
-//     case "search/appendSearchMedia":
-//       return {
-//         ...state,
-//         searchMedia: [
-//           ...state.searchMedia,
-//           ...action.payload,
-//         ],
-//       };
+const initialState = {
+  movieList: [],
+  isLoading: false,
+  isError: false,
+  page: 1,
+  isAutoLoad: false,
+  totalPages: null,
+};
 
-//     case "search/setIsError":
-//       return {
-//         ...state,
-//         isError: action.payload,
-//       };
+//thunk
+export const fetchMoviesData = createAsyncThunk(
+  "movies/fetchMoviesData",
+  async (
+    {
+      signal,
+      genre,
+      topRatedFilter,
+      topRatedPlusGenre,
+      page,
+    },
+    { rejectWithValue },
+  ) => {
+    const token = import.meta.env.VITE_TMDB_API_TOKEN;
+    const options = {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      signal,
+    };
 
-//     case "search/setPage":
-//       return {
-//         ...state,
-//         page: action.payload,
-//       };
+    try {
+      const data = genre
+        ? await fetchMoviesByGenre({
+            genreId: genre.id,
+            page,
+            filter: topRatedPlusGenre,
+            options,
+          })
+        : await fetchTopMovies({
+            filter: topRatedFilter,
+            options,
+            page,
+          });
 
-//     case "search/incrementPage":
-//       return {
-//         ...state,
-//         page: state.page + 1,
-//       };
+      const detailedMovies = await Promise.all(
+        data.results.map(async (movie) => {
+          try {
+            return await fetchMovieDetails(
+              movie.id,
+              options,
+            );
+          } catch (e) {
+            console.log(e.message);
+            return null;
+          }
+        }),
+      );
 
-//     case "search/setTotalPages":
-//       return {
-//         ...state,
-//         totalPages: action.payload,
-//       };
+      return {
+        total_pages: data.total_pages,
+        detailedMovies: detailedMovies.filter(Boolean),
+      };
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        console.log(err.message);
+        return rejectWithValue({ message: err.message });
+      }
+    }
+  },
+);
 
-//     case "search/setIsAutoLoad":
-//       return {
-//         ...state,
-//         isAutoLoad: action.payload,
-//       };
+const moviesSlice = createSlice({
+  name: "movies",
+  initialState,
+  reducers: {
+    setMovieList(state, action) {
+      state.movieList = action.payload;
+    },
+    setPage(state, action) {
+      state.page = action.payload;
+    },
+    incrementPage(state) {
+      state.page += 1;
+    },
+    setIsAutoLoad(state, action) {
+      state.isAutoLoad = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchMoviesData.pending, (state) => {
+        state.isLoading = true;
+        state.isError = false;
+      })
+      .addCase(
+        fetchMoviesData.fulfilled,
+        (state, action) => {
+          if (!action.payload) return;
 
-//     default:
-//       return state;
-//   }
-// }
+          state.totalPages = action.payload?.total_pages;
+          state.movieList = [
+            ...state.movieList,
+            ...action.payload.detailedMovies,
+          ];
 
-// //action creators
-// export const setIsLoading = (isLoading) => {
-//   return {
-//     type: "search/setIsLoading",
-//     payload: isLoading,
-//   };
-// };
+          state.isLoading = false;
+        },
+      )
+      .addCase(fetchMoviesData.rejected, (state) => {
+        state.isError = true;
+        state.isLoading = false;
+      });
+  },
+});
 
-// export const setSearchMedia = (searchMedia) => {
-//   return {
-//     type: "search/setSearchMedia",
-//     payload: searchMedia,
-//   };
-// };
+export const {
+  setIsAutoLoad,
+  setPage,
+  incrementPage,
+  setMovieList,
+} = moviesSlice.actions;
 
-// export const appendSearchMedia = (searchMedia) => {
-//   return {
-//     type: "search/appendSearchMedia",
-//     payload: searchMedia,
-//   };
-// };
-
-// export const setIsError = (isError) => {
-//   return { type: "search/setIsError", payload: isError };
-// };
-
-// export const setPage = (page) => {
-//   return { type: "search/setPage", payload: page };
-// };
-
-// export const incrementPage = () => {
-//   return { type: "search/incrementPage" };
-// };
-
-// export const setTotalPages = (totalPages) => {
-//   return {
-//     type: "search/setTotalPages",
-//     payload: totalPages,
-//   };
-// };
-
-// export const setIsAutoLoad = (isAutoLoad) => {
-//   return {
-//     type: "search/setIsAutoLoad",
-//     payload: isAutoLoad,
-//   };
-// };
-
-// //thunk
-// export function fetchSearchMediaData({
-//   signal,
-//   pageNumber = 1,
-//   append = false,
-//   searchInput,
-//   setHasFetchStarted,
-//   isTopRatedOn,
-//   setHasSearched,
-// }) {
-//   return async function (dispatch) {
-//     const token = import.meta.env.VITE_TMDB_API_TOKEN;
-
-//     dispatch(setIsError(false));
-//     dispatch(setIsLoading(true));
-
-//     const options = {
-//       method: "GET",
-//       headers: {
-//         accept: "application/json",
-//         Authorization: `Bearer ${token}`,
-//       },
-//       signal: signal,
-//     };
-
-//     try {
-//       if (searchInput.trim().length >= 3) {
-//         setHasFetchStarted(true);
-
-//         if (!append) {
-//           dispatch(setPage(pageNumber));
-//           dispatch(setIsAutoLoad(false));
-//         }
-
-//         const [movieData, tvData] = await Promise.all([
-//           fetchSearchData(
-//             searchInput,
-//             pageNumber,
-//             "movie",
-//             options,
-//           ),
-//           fetchSearchData(
-//             searchInput,
-//             pageNumber,
-//             "tv",
-//             options,
-//           ),
-//         ]);
-
-//         const combinedResults = [
-//           ...(movieData.results?.map((item) => ({
-//             ...item,
-//             media_type: "movie",
-//           })) || []),
-//           ...(tvData.results?.map((item) => ({
-//             ...item,
-//             media_type: "tv",
-//           })) || []),
-//         ];
-
-//         let sorted = [];
-
-//         if (isTopRatedOn) {
-//           // sort by top rated
-//           sorted = [...combinedResults].sort((a, b) => {
-//             const ratingA = a.vote_average || a.score || 0;
-//             const ratingB = b.vote_average || b.score || 0;
-//             return ratingB - ratingA; // highest rating first
-//           });
-//         } else {
-//           sorted = combinedResults;
-//         }
-
-//         dispatch(
-//           setTotalPages(
-//             Math.max(
-//               movieData.total_pages,
-//               tvData.total_pages,
-//             ),
-//           ),
-//         );
-
-//         const detailedResults = await Promise.all(
-//           sorted.map((item) =>
-//             fetchDetails(item, options, item.media_type),
-//           ),
-//         );
-
-//         const finalResults =
-//           detailedResults.filter(Boolean);
-
-//         setHasSearched(true);
-//         if (append) {
-//           dispatch(appendSearchMedia(finalResults));
-//         } else {
-//           dispatch(setSearchMedia(finalResults));
-//         }
-//       } else {
-//         dispatch(setPage(1));
-//         dispatch(setIsAutoLoad(false));
-//       }
-//     } catch (e) {
-//       if (e.name !== "AbortError") {
-//         console.log(e.message);
-//         dispatch(setIsError(true));
-//       }
-//     } finally {
-//       if (!signal.aborted) {
-//         dispatch(setIsLoading(false));
-//       }
-//     }
-//   };
-// }
+export default moviesSlice.reducer;

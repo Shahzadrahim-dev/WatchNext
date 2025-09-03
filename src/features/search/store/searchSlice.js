@@ -6,16 +6,29 @@ import {
 import {
   createSlice,
   createAsyncThunk,
+  createEntityAdapter,
 } from "@reduxjs/toolkit";
 
-const initialState = {
+// const initialState = {
+//   isLoading: false,
+//   searchMedia: [],
+//   isError: false,
+//   page: 1,
+//   totalPages: null,
+//   isAutoLoad: false,
+// };
+
+const searchAdapter = createEntityAdapter({
+  selectId: (media) => media.id,
+});
+
+const initialState = searchAdapter.getInitialState({
   isLoading: false,
-  searchMedia: [],
   isError: false,
   page: 1,
   totalPages: null,
   isAutoLoad: false,
-};
+});
 
 export const fetchSearchMediaData = createAsyncThunk(
   "searchMedia/fetchSearchMediaData",
@@ -133,7 +146,8 @@ const searchMediaSlice = createSlice({
       state.isLoading = action.payload;
     },
     setSearchMedia(state, action) {
-      state.searchMedia = action.payload;
+      // state.searchMedia = action.payload;
+      searchAdapter.setAll(state, action.payload);
     },
     setPage(state, action) {
       state.page = action.payload;
@@ -155,13 +169,23 @@ const searchMediaSlice = createSlice({
         fetchSearchMediaData.fulfilled,
         (state, action) => {
           if (!action.payload) return;
+
           if (action.payload.append) {
-            state.searchMedia = [
-              ...state.searchMedia,
-              ...action.payload.searchMedia,
-            ];
+            // state.searchMedia = [
+            //   ...state.searchMedia,
+            //   ...action.payload.searchMedia,
+            // ];
+
+            searchAdapter.addMany(
+              state,
+              action.payload.searchMedia,
+            );
           } else {
-            state.searchMedia = action.payload.searchMedia;
+            // state.searchMedia = action.payload.searchMedia;
+            searchAdapter.setAll(
+              state,
+              action.payload.searchMedia,
+            );
           }
 
           state.totalPages = action.payload.totalPages;
@@ -184,3 +208,7 @@ export const {
 } = searchMediaSlice.actions;
 
 export default searchMediaSlice.reducer;
+
+export const selectSearchState = (state) => state.search;
+export const { selectAll: selectAllSearchMedia } =
+  searchAdapter.getSelectors((state) => state.search);

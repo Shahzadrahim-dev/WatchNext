@@ -248,8 +248,6 @@ export function AppSidebar() {
                                 genre.type === "TV"
                               ) {
                                 navigate("tvshows");
-                              } else {
-                                navigate("movies");
                               }
                             }}
                           >

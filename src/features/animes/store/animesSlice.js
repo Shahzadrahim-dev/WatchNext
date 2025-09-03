@@ -5,16 +5,29 @@ import {
 import {
   createSlice,
   createAsyncThunk,
+  createEntityAdapter,
 } from "@reduxjs/toolkit";
 
-const initialState = {
-  animes: [],
+// const initialState = {
+//   animes: [],
+//   isError: false,
+//   isLoading: false,
+//   page: 1,
+//   totalPages: null,
+//   isAutoLoad: false,
+// };
+
+const animesAdapter = createEntityAdapter({
+  selectId: (anime) => anime.mal_id,
+});
+
+const initialState = animesAdapter.getInitialState({
   isError: false,
   isLoading: false,
   page: 1,
   totalPages: null,
   isAutoLoad: false,
-};
+});
 
 //thunk
 export const fetchAnimeData = createAsyncThunk(
@@ -60,7 +73,9 @@ const animesSlice = createSlice({
   initialState,
   reducers: {
     setAnimes(state, action) {
-      state.animes = action.payload;
+      // state.animes = action.payload;
+
+      animesAdapter.setAll(state, action.payload);
     },
     setPage(state, action) {
       state.page = action.payload;
@@ -82,10 +97,14 @@ const animesSlice = createSlice({
         fetchAnimeData.fulfilled,
         (state, action) => {
           if (!action.payload) return;
-          state.animes = [
-            ...state.animes,
-            ...action.payload.data,
-          ];
+
+          // state.animes = [
+          //   ...state.animes,
+          //   ...action.payload.data,
+          // ];
+
+          animesAdapter.addMany(state, action.payload.data);
+
           state.totalPages =
             action.payload.pagination?.last_visible_page;
           state.isLoading = false;
@@ -106,3 +125,7 @@ export const {
 } = animesSlice.actions;
 
 export default animesSlice.reducer;
+
+export const { selectAll: selectAllAnimes } =
+  animesAdapter.getSelectors((state) => state.animes);
+export const selectAnimesState = (state) => state.animes;

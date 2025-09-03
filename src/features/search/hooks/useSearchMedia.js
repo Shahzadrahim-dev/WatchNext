@@ -7,6 +7,8 @@ import {
   incrementPage,
   setIsAutoLoad,
   fetchSearchMediaData,
+  selectAllSearchMedia,
+  selectSearchState,
 } from "@/features/search/store/searchSlice";
 
 export function useSearchMedia() {
@@ -14,12 +16,12 @@ export function useSearchMedia() {
   const dispatch = useDispatch();
   const {
     isLoading,
-    searchMedia,
     isError,
     page,
     totalPages,
     isAutoLoad,
-  } = useSelector((store) => store.search);
+  } = useSelector(selectSearchState);
+  const searchMedia = useSelector(selectAllSearchMedia);
 
   const {
     searchInput,

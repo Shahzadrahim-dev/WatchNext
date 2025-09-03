@@ -23,7 +23,7 @@ function TVShowsPage() {
     isError,
     loadNextTVShowPage,
     isAutoLoad,
-    setIsAutoLoad,
+    initiateAutoLoad,
     page,
     totalPages,
   } = useTVShows();
@@ -60,7 +60,7 @@ function TVShowsPage() {
         isError={isError}
         hasData={tvShows.length > 0}
         isAutoLoad={isAutoLoad}
-        setIsAutoLoad={setIsAutoLoad}
+        initiateAutoLoad={initiateAutoLoad}
         isPageLimitExceeded={page === totalPages}
       >
         {tvShows?.map((tvShow) => {

@@ -7,16 +7,30 @@ import {
 import {
   createSlice,
   createAsyncThunk,
+  createEntityAdapter,
 } from "@reduxjs/toolkit";
 
-const initialState = {
-  movieList: [],
+// const initialState = {
+//   movieList: [],
+//   isLoading: false,
+//   isError: false,
+//   page: 1,
+//   isAutoLoad: false,
+//   totalPages: null,
+// };
+
+//although not needed here but just in case needed in the future to specify the id
+const moviesAdapter = createEntityAdapter({
+  selectId: (movie) => movie.id,
+});
+
+const initialState = moviesAdapter.getInitialState({
   isLoading: false,
   isError: false,
   page: 1,
   isAutoLoad: false,
   totalPages: null,
-};
+});
 
 //thunk
 export const fetchMoviesData = createAsyncThunk(
@@ -87,7 +101,8 @@ const moviesSlice = createSlice({
   initialState,
   reducers: {
     setMovieList(state, action) {
-      state.movieList = action.payload;
+      // state.movieList = action.payload;
+      moviesAdapter.setAll(state, action.payload);
     },
     setPage(state, action) {
       state.page = action.payload;
@@ -110,12 +125,17 @@ const moviesSlice = createSlice({
         (state, action) => {
           if (!action.payload) return;
 
-          state.totalPages = action.payload?.total_pages;
-          state.movieList = [
-            ...state.movieList,
-            ...action.payload.detailedMovies,
-          ];
+          // state.movieList = [
+          //   ...state.movieList,
+          //   ...action.payload.detailedMovies,
+          // ];
 
+          moviesAdapter.addMany(
+            state,
+            action.payload.detailedMovies,
+          );
+
+          state.totalPages = action.payload?.total_pages;
           state.isLoading = false;
         },
       )
@@ -134,3 +154,8 @@ export const {
 } = moviesSlice.actions;
 
 export default moviesSlice.reducer;
+
+export const { selectAll: selectAllMovies } =
+  moviesAdapter.getSelectors((state) => state.movies);
+
+export const selectMoviesState = (state) => state.movies;

@@ -1,30 +1,33 @@
-import {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-} from "react";
+import { useEffect, useCallback, useMemo } from "react";
 import { useGenres } from "@/contexts/GenresContext";
+import { useDispatch, useSelector } from "react-redux";
 import {
-  fetchTVShowsByGenre,
-  fetchTopTVShows,
-  fetchTVShowDetails,
-} from "@/features/tvShows/services/tvShowServices";
+  selectTVShowState,
+  selectAllTVShows,
+  fetchTVShowsData,
+  setIsAutoLoad,
+  setPage,
+  incrementPage,
+  setTVShows,
+} from "@/features/tvShows/store/tvShowsSlice";
 
 export function useTVShows() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
-  const [tvShows, setTVShows] = useState([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(null);
-  const [isAutoLoad, setIsAutoLoad] = useState(false);
-  const { isTopRatedOn, genre } = useGenres();
+  const {
+    isLoading,
+    isError,
+    page,
+    isAutoLoad,
+    totalPages,
+  } = useSelector(selectTVShowState);
 
+  const tvShows = useSelector(selectAllTVShows);
+  const dispatch = useDispatch();
+
+  const { isTopRatedOn, genre } = useGenres();
   const topRatedFilter = useMemo(
     () => (isTopRatedOn ? "top_rated" : "popular"),
     [isTopRatedOn],
   );
-
   const topRatedPlusGenre = useMemo(
     () =>
       isTopRatedOn
@@ -34,70 +37,24 @@ export function useTVShows() {
   );
 
   const fetchTVShows = useCallback(
-    async function (signal) {
-      const token = import.meta.env.VITE_TMDB_API_TOKEN;
-
-      setIsLoading(true);
-      setIsError(false);
-
-      const options = {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-          authorization: `Bearer ${token}`,
-        },
-        signal: signal,
-      };
-
-      try {
-        let data = null;
-        if (genre) {
-          data = await fetchTVShowsByGenre({
-            genreId: genre.id,
-            filter: topRatedPlusGenre,
-            page,
-            options,
-          });
-        } else {
-          data = await fetchTopTVShows({
-            filter: topRatedFilter,
-            page,
-            options,
-          });
-        }
-
-        setTotalPages(data.total_pages);
-
-        const detailedData = await Promise.all(
-          data.results.map(async (item) => {
-            try {
-              return await fetchTVShowDetails(
-                item.id,
-                options,
-              );
-            } catch (e) {
-              console.log(e.message);
-              return null;
-            }
-          }),
-        );
-
-        setTVShows((prev) => [
-          ...prev,
-          ...detailedData.filter(Boolean),
-        ]);
-      } catch (e) {
-        if (e.name !== "AbortError") {
-          setIsError(true);
-          console.log(e.message);
-        }
-      } finally {
-        if (!signal.aborted) {
-          setIsLoading(false);
-        }
-      }
+    function (signal) {
+      dispatch(
+        fetchTVShowsData({
+          signal,
+          genre,
+          topRatedFilter,
+          topRatedPlusGenre,
+          page,
+        }),
+      );
     },
-    [genre, page, topRatedFilter, topRatedPlusGenre],
+    [
+      dispatch,
+      genre,
+      page,
+      topRatedFilter,
+      topRatedPlusGenre,
+    ],
   );
 
   useEffect(() => {
@@ -107,13 +64,15 @@ export function useTVShows() {
   }, [fetchTVShows]);
 
   useEffect(() => {
-    setTVShows([]);
-    setPage(1);
-  }, [isTopRatedOn, genre]);
+    dispatch(setTVShows([]));
+    dispatch(setPage(1));
+  }, [isTopRatedOn, genre, dispatch]);
 
   function loadNextTVShowPage() {
-    setPage((p) => p + 1);
+    dispatch(incrementPage());
   }
+  const initiateAutoLoad = () =>
+    dispatch(setIsAutoLoad(true));
 
   return {
     tvShows,
@@ -121,7 +80,7 @@ export function useTVShows() {
     isError,
     loadNextTVShowPage,
     isAutoLoad,
-    setIsAutoLoad,
+    initiateAutoLoad,
     totalPages,
     page,
   };

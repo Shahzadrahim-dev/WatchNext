@@ -7,6 +7,8 @@ import {
   incrementPage,
   setIsAutoLoad,
   fetchTrendingsData,
+  selectTrendingsState,
+  selectAllTrendings,
 } from "@/features/trending/store/trendingsSlice";
 
 export function useTrending() {
@@ -14,13 +16,13 @@ export function useTrending() {
   const dispatch = useDispatch();
 
   const {
-    trendings,
     isLoading,
     isError,
     page,
     isAutoLoad,
     totalPages,
-  } = useSelector((store) => store.trendings);
+  } = useSelector(selectTrendingsState);
+  const trendings = useSelector(selectAllTrendings);
 
   const fetchTrendings = useCallback(
     function (signal) {
